@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1d4ed8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Family Trip">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Family Trip Itinerary</title>
+<style>
+:root{
+  --bg:#f4f6fa; --card:#ffffff; --text:#111827; --muted:#6b7280; --line:#e5e7eb;
+  --accent:#1d4ed8; --accent-soft:#dbeafe; --hl:#eff6ff; --done:#9ca3af; --ok:#059669; --warn:#d97706; --danger:#dc2626;
+  --radius:14px;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0b1120; --card:#111827; --text:#f3f4f6; --muted:#9ca3af; --line:#1f2937;
+    --accent:#60a5fa; --accent-soft:#1e3a5f; --hl:#13233d; --done:#6b7280; --ok:#34d399; --warn:#fbbf24; --danger:#f87171; }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);
+  font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+button,input,textarea{font:inherit;color:inherit}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+
+header.top{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 88%,transparent);
+  -webkit-backdrop-filter:saturate(180%) blur(16px);backdrop-filter:saturate(180%) blur(16px);
+  padding:calc(env(safe-area-inset-top) + 8px) 16px 10px;border-bottom:1px solid var(--line)}
+.titlerow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.apptitle{font-size:13px;font-weight:700;color:var(--accent);letter-spacing:.04em;text-transform:uppercase;display:flex;align-items:center;gap:6px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ok);display:inline-block}
+.dot.off{background:var(--warn)}
+.topacts{display:flex;align-items:center;gap:4px}
+.iconbtn{border:0;background:transparent;padding:6px 8px;border-radius:10px;font-size:16px;color:var(--muted);cursor:pointer}
+.syncpill{font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--accent);cursor:pointer}
+.syncpill.pending{background:var(--warn);color:#fff;border-color:var(--warn)}
+
+.nav{display:flex;align-items:center;gap:8px;margin-top:4px}
+.nav .arrow{flex:none;width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:22px;color:var(--accent);cursor:pointer}
+.nav .arrow:disabled{opacity:.3}
+.nav .center{flex:1;text-align:center;border:0;background:transparent;padding:2px 0;cursor:pointer}
+.nav .big{font-size:19px;font-weight:700;display:block}
+.nav .small{font-size:12.5px;color:var(--muted);display:block}
+
+main{padding:12px 14px calc(env(safe-area-inset-bottom) + 92px);max-width:760px;margin:0 auto}
+main.wide{max-width:none}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:13px 14px;margin-bottom:12px}
+.card.hl{background:var(--hl);border-color:color-mix(in srgb,var(--accent) 35%,var(--line))}
+.card.done{opacity:.65}
+.card.done .acttitle{text-decoration:line-through;color:var(--done)}
+
+.cardhead{display:flex;align-items:flex-start;gap:10px}
+.chk{flex:none;width:24px;height:24px;border-radius:7px;border:2px solid var(--accent);background:transparent;position:relative;margin-top:2px;cursor:pointer}
+.card.done .chk{background:var(--accent)}
+.card.done .chk::after{content:"";position:absolute;left:6px;top:2px;width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+.cardmeta{flex:1;min-width:0}
+.acttitle{font-weight:700;font-size:16px;word-break:break-word}
+.timebadge{display:inline-block;font-size:12.5px;font-weight:600;color:var(--accent);background:var(--accent-soft);padding:2px 8px;border-radius:999px;margin:0 6px 4px 0}
+.editbtn{flex:none;border:1px solid var(--line);background:var(--bg);color:var(--muted);border-radius:8px;padding:4px 9px;font-size:12.5px;font-weight:600;cursor:pointer}
+
+.details{margin-top:8px;font-size:14.5px;white-space:pre-wrap;word-break:break-word;color:var(--text)}
+.addr{margin-top:8px;font-size:13.5px;color:var(--muted);display:flex;align-items:flex-start;gap:6px;word-break:break-word}
+.links{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.linkpill{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:600;padding:5px 10px;border-radius:999px;background:var(--accent-soft);color:var(--accent);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Week view */
+details.day{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);margin-bottom:10px;overflow:hidden}
+details.day>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;cursor:pointer}
+details.day>summary::-webkit-details-marker{display:none}
+details.day>summary .d b{display:block;font-size:16px}
+details.day>summary .d span{font-size:12.5px;color:var(--muted)}
+details.day .body{padding:0 12px 10px}
+
+/* Full table */
+.seg{display:flex;background:var(--line);border-radius:10px;padding:2px;margin:0 0 12px}
+.seg button{flex:1;border:0;background:transparent;border-radius:8px;padding:7px;font-size:14px;font-weight:600;color:var(--muted);cursor:pointer}
+.seg button.on{background:var(--card);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:var(--radius);background:var(--card);margin-bottom:12px}
+table{border-collapse:collapse;min-width:900px;width:100%;font-size:13.5px}
+th{background:var(--accent);color:#fff;text-align:left;padding:8px 10px;font-weight:650;position:sticky;top:0}
+td{border-top:1px solid var(--line);padding:8px 10px;vertical-align:top;border-left:1px solid var(--line);white-space:pre-wrap;word-break:break-word}
+td:first-child,th:first-child{position:sticky;left:0;z-index:1;border-left:0}
+td:first-child{background:var(--card);font-weight:650;min-width:110px;box-shadow:1px 0 0 var(--line)}
+
+/* Passports */
+.blur{filter:blur(6px);transition:filter .2s;user-select:none}
+.revealed .blur{filter:none;user-select:text}
+.pgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px;font-size:13.5px}
+.pgrid .k{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);display:block}
+
+/* Setup / Lock screen */
+.lock{max-width:420px;margin:32px auto;padding:20px;background:var(--card);border:1px solid var(--line);border-radius:18px}
+.lock h1{margin:0 0 6px;font-size:22px}
+.lock p{color:var(--muted);font-size:14px;margin:0 0 14px}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:12.5px;font-weight:650;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:.03em}
+.field input,.field textarea{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:15px}
+.field textarea{min-height:70px;resize:vertical}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px 14px;font-weight:650;color:var(--accent);cursor:pointer}
+.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn.danger{color:var(--danger)}
+.btn.full{width:100%}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+
+/* Tab bar */
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;justify-content:space-around;
+  background:color-mix(in srgb,var(--card) 92%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
+  border-top:1px solid var(--line);padding:6px 8px calc(env(safe-area-inset-bottom) + 6px)}
+nav.tabs button{flex:1;border:0;background:transparent;padding:6px 0;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--muted);font-size:11.5px;font-weight:600;cursor:pointer}
+nav.tabs button svg{width:22px;height:22px}
+nav.tabs button.on{color:var(--accent)}
+
+dialog{border:0;border-radius:18px;padding:18px;width:min(94vw,460px);max-height:88vh;overflow:auto;background:var(--card);color:var(--text)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog h3{margin:0 0 10px}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 84px);transform:translateX(-50%);background:var(--text);color:var(--bg);
+  padding:8px 14px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:30}
+.toast.show{opacity:1}
+.empty{text-align:center;color:var(--muted);padding:32px 16px}
+</style>
+</head>
+<body>
+<header class="top" id="topHeader" style="display:none">
+  <div class="titlerow">
+    <div class="apptitle"><span class="dot" id="netDot"></span><span id="docTitle">Family Trip</span></div>
+    <div class="topacts">
+      <button class="syncpill" id="syncBtn">↻ Sync</button>
+      <button class="iconbtn" id="settingsBtn" aria-label="Settings">⚙︎</button>
+    </div>
+  </div>
+  <div class="nav" id="nav"></div>
+</header>
+
+<main id="main"></main>
+
+<nav class="tabs" id="tabs" style="display:none">
+  <button data-view="day"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Day</button>
+  <button data-view="week"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M3 10h18M7 14h10M7 18h10"/></svg>Week</button>
+  <button data-view="table"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>Full Plan</button>
+  <button data-view="info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>Apps &amp; IDs</button>
+</nav>
+
+<input type="date" id="datePick" style="position:fixed;opacity:0;pointer-events:none;left:0;top:0;width:1px;height:1px">
+
+<dialog id="editDlg">
+  <h3 id="editTitle">Edit Item</h3>
+  <div class="field"><label>Date</label><input id="fDate" placeholder="e.g. Dec 21, 2026 or Jan 1 - Jan 3"></div>
+  <div class="field"><label>Time</label><input id="fTime" placeholder="e.g. 10:28 AM - 1:14 PM"></div>
+  <div class="field"><label>Activity</label><input id="fAct" placeholder="e.g. ✈️ Flight / 🏨 Hotel / 🚕 Transfer"></div>
+  <div class="field"><label>Links</label><textarea id="fLinks" placeholder="Paste URLs or notes"></textarea></div>
+  <div class="field"><label>Details</label><textarea id="fDetails" placeholder="Confirmation #, check-in, notes"></textarea></div>
+  <div class="field"><label>Address</label><textarea id="fAddr" placeholder="Address or map link"></textarea></div>
+  <div class="btnrow">
+    <button class="btn primary" id="saveEditBtn" style="flex:1">Save &amp; Sync</button>
+    <button class="btn" id="cancelEditBtn">Cancel</button>
+  </div>
+  <button class="btn danger full" id="deleteEditBtn" style="display:none">Delete Row from Google Doc</button>
+</dialog>
+
+<dialog id="settingsDlg">
+  <h3>Trip Settings</h3>
+  <p style="font-size:13.5px;color:var(--muted);margin:0 0 12px" id="syncStatusText"></p>
+  <button class="btn primary full" id="shareLinkBtn" style="margin-bottom:8px">Copy Family Invite Link</button>
+  <button class="btn full" id="forceSyncBtn" style="margin-bottom:8px">Refresh from Google Doc</button>
+  <button class="btn danger full" id="logoutBtn" style="margin-bottom:8px">Lock / Change Doc URL</button>
+  <button class="btn full" id="closeSettingsBtn">Close</button>
+</dialog>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const K_CFG = 'famtrip.cfg.v1';
+const K_DATA = 'famtrip.data.v1';
+const K_CHK = 'famtrip.chk.v1';
+const K_Q = 'famtrip.queue.v1';
+
+let cfg = JSON.parse(localStorage.getItem(K_CFG) || '{}');
+let data = JSON.parse(localStorage.getItem(K_DATA) || 'null');
+let checks = JSON.parse(localStorage.getItem(K_CHK) || '{}');
+let queue = JSON.parse(localStorage.getItem(K_Q) || '[]');
+
+// Pre-fill API URL if opened via ?api=...
+const urlApi = new URLSearchParams(location.search).get('api');
+if (urlApi && !cfg.api) { cfg.api = urlApi; localStorage.setItem(K_CFG, JSON.stringify(cfg)); }
+
+let view = 'day';
+let tableMode = 'cards';
+let curDate = null;
+let curWeek = 0;
+let editingRow = null; // null = add new, number = rowIndex
+
+const $main = document.getElementById('main');
+const $nav = document.getElementById('nav');
+const $hdr = document.getElementById('topHeader');
+const $tabs = document.getElementById('tabs');
+
+const toast = m => { const t = document.getElementById('toast'); t.textContent = m; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2200); };
+const esc = s => String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2, '0');
+const toD = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const addDays = (s, n) => { const d = toD(s); d.setDate(d.getDate() + n); return iso(d); };
+const fmtDate = s => toD(s).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+const fmtShort = s => toD(s).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+
+/* ================ SMART DATE PARSING ================ */
+const MONTHS = { jan:0, feb:1, mar:2, apr:3, may:4, jun:5, jul:6, aug:7, sep:8, oct:9, nov:10, dec:11 };
+function inferYear(mIdx, explicitYear) {
+  if (explicitYear) return explicitYear;
+  // Trip spans Dec 2026 -> Jan 2027
+  return mIdx >= 10 ? 2026 : 2027;
+}
+function parseDatesFromText(str) {
+  if (!str) return null;
+  const s = str.replace(/\s+/g, ' ').trim();
+  // Range like "Dec 21 - Dec 25" or "December 17 - December 21" or "Jan 1 - Jan 3"
+  let m = s.match(/(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+(\d{1,2})(?:,?\s*(\d{4}))?\s*[-–]\s*(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+(\d{1,2})(?:,?\s*(\d{4}))?/i);
+  if (m) {
+    const m1 = MONTHS[m[1].slice(0,3).toLowerCase()], d1 = +m[2], y1 = inferYear(m1, m[3] ? +m[3] : null);
+    const m2 = MONTHS[m[4].slice(0,3).toLowerCase()], d2 = +m[5], y2 = inferYear(m2, m[6] ? +m[6] : null);
+    return { start: iso(new Date(y1, m1, d1)), end: iso(new Date(y2, m2, d2)) };
+  }
+  // Short range like "Jan 6 - 8"
+  m = s.match(/(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+(\d{1,2})\s*[-–]\s*(\d{1,2})(?:,?\s*(\d{4}))?/i);
+  if (m) {
+    const m1 = MONTHS[m[1].slice(0,3).toLowerCase()], d1 = +m[2], d2 = +m[3], y1 = inferYear(m1, m[4] ? +m[4] : null);
+    return { start: iso(new Date(y1, m1, d1)), end: iso(new Date(y1, m1, d2)) };
+  }
+  // Single date like "Dec 17, 2026"
+  m = s.match(/(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+(\d{1,2})(?:,?\s*(\d{4}))?/i);
+  if (m) {
+    const m1 = MONTHS[m[1].slice(0,3).toLowerCase()], d1 = +m[2];
+    let y1 = m[3] ? +m[3] : inferYear(m1, null);
+    // Fix common typo "Jan 6, 2026" in a Dec 2026 - Jan 2027 trip
+    if (m1 === 0 && y1 === 2026) y1 = 2027;
+    const d = iso(new Date(y1, m1, d1));
+    return { start: d, end: d };
+  }
+  return null;
+}
+
+function getParsedSchedule() {
+  if (!data || !data.schedule) return [];
+  let lastDate = null;
+  return data.schedule.map(row => {
+    const d1 = parseDatesFromText(row.date.text);
+    const d2 = parseDatesFromText(row.time.text);
+    let range = d1 || d2;
+    if (!range && lastDate) range = { start: lastDate, end: lastDate };
+    if (d1) lastDate = d1.start;
+    else if (d2) lastDate = d2.start;
+    return { ...row, range };
+  });
+}
+
+function getAllTripDates(items) {
+  const set = new Set();
+  items.forEach(it => {
+    if (!it.range) return;
+    let d = it.range.start;
+    let guard = 0;
+    while (d <= it.range.end && guard++ < 60) { set.add(d); d = addDays(d, 1); }
+  });
+  const arr = [...set].sort();
+  return arr;
+}
+
+/* ================ SYNC ENGINE ================ */
+async function syncFromServer(silent = false) {
+  if (!cfg.api || !cfg.pin) return false;
+  if (!navigator.onLine) { if (!silent) toast('Offline — showing saved copy'); updateNetUI(); return false; }
+  // Flush pending edits first
+  await flushQueue();
+  try {
+    if (!silent) toast('Syncing with Google Doc...');
+    const res = await fetch(`${cfg.api}?pin=${encodeURIComponent(cfg.pin)}`);
+    const json = await res.json();
+    if (!json.ok) { toast(json.error || 'Sync failed'); return false; }
+    data = json.data;
+    localStorage.setItem(K_DATA, JSON.stringify(data));
+    if (!silent) toast('Synced with Google Doc');
+    render();
+    return true;
+  } catch (e) {
+    if (!silent) toast('Could not reach Google Doc (offline?)');
+    return false;
+  }
+}
+
+async function pushEdit(payload) {
+  if (!navigator.onLine) {
+    queue.push(payload);
+    localStorage.setItem(K_Q, JSON.stringify(queue));
+    toast('Saved offline — will sync when online');
+    updateNetUI();
+    return false;
+  }
+  try {
+    const res = await fetch(cfg.api, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ ...payload, pin: cfg.pin })
+    });
+    const json = await res.json();
+    if (!json.ok) { toast(json.error || 'Save failed'); return false; }
+    data = json.data;
+    localStorage.setItem(K_DATA, JSON.stringify(data));
+    toast('Synced to Google Doc ✓');
+    render();
+    return true;
+  } catch (e) {
+    queue.push(payload);
+    localStorage.setItem(K_Q, JSON.stringify(queue));
+    toast('Queued offline — will sync when online');
+    updateNetUI();
+    return false;
+  }
+}
+
+async function flushQueue() {
+  if (!queue.length || !navigator.onLine) return;
+  const remaining = [];
+  for (const item of queue) {
+    try {
+      const res = await fetch(cfg.api, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ ...item, pin: cfg.pin })
+      });
+      const json = await res.json();
+      if (json.ok && json.data) {
+        data = json.data;
+        localStorage.setItem(K_DATA, JSON.stringify(data));
+      } else { remaining.push(item); }
+    } catch { remaining.push(item); }
+  }
+  queue = remaining;
+  localStorage.setItem(K_Q, JSON.stringify(queue));
+  updateNetUI();
+}
+
+function updateNetUI() {
+  const dot = document.getElementById('netDot');
+  const btn = document.getElementById('syncBtn');
+  if (dot) dot.className = 'dot' + (navigator.onLine ? '' : ' off');
+  if (btn) {
+    if (queue.length) { btn.textContent = `↑ Sync (${queue.length})`; btn.className = 'syncpill pending'; }
+    else { btn.textContent = navigator.onLine ? '↻ Sync' : 'Offline'; btn.className = 'syncpill'; }
+  }
+}
+
+/* ================ RENDERING ================ */
+function renderCard(it, showDateBadge = false) {
+  const k = `row_${it.rowIndex}`;
+  const isDone = !!checks[k];
+  const allLinks = [...(it.links.links || []), ...(it.details.links || []), ...(it.address.links || [])];
+  const linksHtml = allLinks.length
+    ? `<div class="links">${allLinks.map(l => `<a class="linkpill" href="${esc(l.url)}" target="_blank" rel="noopener">↗ ${esc(l.label.length > 36 ? l.label.slice(0, 35) + '…' : l.label)}</a>`).join('')}</div>`
+    : '';
+  const timeHtml = it.time.text ? `<span class="timebadge">${esc(it.time.text)}</span>` : '';
+  const dateHtml = (showDateBadge && it.date.text) ? `<span class="timebadge" style="background:var(--line);color:var(--text)">${esc(it.date.text)}</span>` : '';
+  return `<div class="card ${isDone ? 'done' : ''}">
+    <div class="cardhead">
+      <button class="chk" data-chk="${k}" aria-label="Check off"></button>
+      <div class="cardmeta">
+        <div>${dateHtml}${timeHtml}</div>
+        <div class="acttitle">${esc(it.activity.text || '(No title)')}</div>
+      </div>
+      <button class="editbtn" data-edit="${it.rowIndex}">Edit</button>
+    </div>
+    ${it.details.text ? `<div class="details">${esc(it.details.text)}</div>` : ''}
+    ${it.address.text ? `<div class="addr">📍 <span>${esc(it.address.text)}</span></div>` : ''}
+    ${linksHtml}
+  </div>`;
+}
+
+function renderLock() {
+  $hdr.style.display = 'none';
+  $tabs.style.display = 'none';
+  $main.className = '';
+  $main.innerHTML = `<div class="lock">
+    <h1>✈️ Family Trip App</h1>
+    <p>Enter your family trip sync link and PIN to unlock the itinerary, maps, and offline 2-way sync.</p>
+    <div class="field"><label>Google Apps Script Web App URL</label>
+      <input id="inApi" type="url" value="${esc(cfg.api || '')}" placeholder="https://script.google.com/macros/s/.../exec"></div>
+    <div class="field"><label>Family PIN</label>
+      <input id="inPin" type="password" inputmode="numeric" value="${esc(cfg.pin || '')}" placeholder="4-digit PIN"></div>
+    <button class="btn primary full" id="unlockBtn">Unlock &amp; Sync</button>
+  </div>`;
+  document.getElementById('unlockBtn').onclick = async () => {
+    const api = document.getElementById('inApi').value.trim();
+    const pin = document.getElementById('inPin').value.trim();
+    if (!api || !pin) { toast('Please enter both URL and PIN'); return; }
+    cfg = { api, pin };
+    localStorage.setItem(K_CFG, JSON.stringify(cfg));
+    const ok = await syncFromServer(false);
+    if (!ok) { cfg.pin = ''; localStorage.setItem(K_CFG, JSON.stringify(cfg)); }
+  };
+}
+
+function renderDay(items, dates) {
+  if (!dates.length) { $nav.innerHTML = ''; $main.innerHTML = '<div class="empty">No dated items yet.</div>'; return; }
+  if (!curDate || !dates.includes(curDate)) {
+    const today = iso(new Date());
+    curDate = dates.find(d => d >= today) || dates[0];
+  }
+  const idx = dates.indexOf(curDate);
+  $nav.innerHTML = `
+    <button class="arrow" data-act="prev" ${idx <= 0 ? 'disabled' : ''}>‹</button>
+    <button class="center" data-act="pick"><span class="big">${fmtDate(curDate)}</span><span class="small">Day ${idx + 1} of ${dates.length} · tap to pick date</span></button>
+    <button class="arrow" data-act="next" ${idx >= dates.length - 1 ? 'disabled' : ''}>›</button>`;
+  const dayItems = items.filter(it => it.range && curDate >= it.range.start && curDate <= it.range.end);
+  $main.className = '';
+  $main.innerHTML = dayItems.length
+    ? dayItems.map(it => renderCard(it, false)).join('')
+    : '<div class="empty">Nothing scheduled for this day.</div>';
+}
+
+function renderWeek(items, dates) {
+  if (!dates.length) { $nav.innerHTML = ''; $main.innerHTML = '<div class="empty">No dated items yet.</div>'; return; }
+  const weeks = [];
+  for (let i = 0; i < dates.length; i += 7) weeks.push(dates.slice(i, i + 7));
+  if (curWeek >= weeks.length) curWeek = weeks.length - 1;
+  if (curWeek < 0) curWeek = 0;
+  const wkDates = weeks[curWeek];
+  $nav.innerHTML = `
+    <button class="arrow" data-act="wprev" ${curWeek <= 0 ? 'disabled' : ''}>‹</button>
+    <div class="center"><span class="big">Week ${curWeek + 1}</span><span class="small">${fmtShort(wkDates[0])} – ${fmtShort(wkDates[wkDates.length - 1])}</span></div>
+    <button class="arrow" data-act="wnext" ${curWeek >= weeks.length - 1 ? 'disabled' : ''}>›</button>`;
+  $main.className = '';
+  $main.innerHTML = wkDates.map((d, i) => {
+    const dayItems = items.filter(it => it.range && d >= it.range.start && d <= it.range.end);
+    return `<details class="day" ${i === 0 ? 'open' : ''}>
+      <summary><div class="d"><b>${fmtDate(d)}</b><span>${dayItems.length} item${dayItems.length === 1 ? '' : 's'}</span></div><span>›</span></summary>
+      <div class="body">${dayItems.map(it => renderCard(it, false)).join('')}</div>
+    </details>`;
+  }).join('');
+}
+
+function renderTable(items) {
+  $nav.innerHTML = `<div class="center"><span class="big">Full Itinerary</span><span class="small">${items.length} items · 2-way synced</span></div>`;
+  const seg = `<div class="btnrow" style="align-items:center">
+    <div class="seg" style="flex:1;margin:0"><button data-tm="cards" class="${tableMode === 'cards' ? 'on' : ''}">Cards</button><button data-tm="table" class="${tableMode === 'table' ? 'on' : ''}">Table</button></div>
+    <button class="btn primary" data-act="add">+ Add</button>
+  </div>`;
+  if (tableMode === 'cards') {
+    $main.className = '';
+    $main.innerHTML = seg + items.map(it => renderCard(it, true)).join('');
+  } else {
+    $main.className = 'wide';
+    $main.innerHTML = seg + `<div class="tablewrap"><table><thead><tr><th>Date</th><th>Time</th><th>Activity</th><th>Links</th><th>Details</th><th>Address</th><th></th></tr></thead><tbody>${
+      items.map(it => {
+        const lks = (it.links.links || []).map(l => `<div><a href="${esc(l.url)}" target="_blank" rel="noopener">↗ ${esc(l.label)}</a></div>`).join('') || esc(it.links.text);
+        return `<tr><td>${esc(it.date.text)}</td><td>${esc(it.time.text)}</td><td><b>${esc(it.activity.text)}</b></td><td>${lks}</td><td>${esc(it.details.text)}</td><td>${esc(it.address.text)}</td><td><button class="editbtn" data-edit="${it.rowIndex}">Edit</button></td></tr>`;
+      }).join('')
+    }</tbody></table></div>`;
+  }
+}
+
+function renderInfo() {
+  $nav.innerHTML = `<div class="center"><span class="big">Apps &amp; Passports</span><span class="small">Tap any passport card to reveal/hide</span></div>`;
+  $main.className = '';
+  const appsHtml = (data.apps || []).map(a => {
+    const lks = (a.link.links || []).map(l => `<a class="linkpill" href="${esc(l.url)}" target="_blank" rel="noopener">↗ ${esc(l.label)}</a>`).join('');
+    return `<div class="card"><div class="acttitle">${esc(a.name.text)}</div><div class="details">${esc(a.desc.text)}</div><div class="links">${lks}</div></div>`;
+  }).join('') || '<div class="empty">No apps listed.</div>';
+
+  const passHtml = (data.passports || []).map((p, i) => {
+    const name = `${(p.FIRSTNAME && p.FIRSTNAME.text) || ''} ${(p.LASTNAME && p.LASTNAME.text) || ''}`.trim() || `Traveler ${i + 1}`;
+    const num = (p.NUMBER && p.NUMBER.text) || '';
+    const dob = (p['BIRTH DATE'] && p['BIRTH DATE'].text) || '';
+    const exp = (p['EXP DATE'] && p['EXP DATE'].text) || '';
+    const iss = (p['ISSUING AUTHORITY'] && p['ISSUING AUTHORITY'].text) || '';
+    const ph = (p['PHONE NO'] && p['PHONE NO'].text) || '';
+    const em = (p.EMAIL && p.EMAIL.text) || '';
+    const lks = (p.LINK && p.LINK.links || []).map(l => `<a class="linkpill" href="${esc(l.url)}" target="_blank" rel="noopener">🪪 ${esc(l.label)}</a>`).join('');
+    return `<div class="card pcard" onclick="this.classList.toggle('revealed')">
+      <div class="acttitle">🪪 ${esc(name)}</div>
+      <div class="pgrid">
+        <div><span class="k">Passport #</span><b class="blur">${esc(num)}</b></div>
+        <div><span class="k">Expires</span><span class="blur">${esc(exp)}</span></div>
+        <div><span class="k">Birth Date</span><span class="blur">${esc(dob)}</span></div>
+        <div><span class="k">Issued</span><span>${esc(iss)}</span></div>
+        <div><span class="k">Phone</span><span>${esc(ph)}</span></div>
+        <div><span class="k">Email</span><span>${esc(em)}</span></div>
+      </div>
+      ${lks ? `<div class="links" onclick="event.stopPropagation()">${lks}</div>` : ''}
+    </div>`;
+  }).join('') || '<div class="empty">No passport info found.</div>';
+
+  $main.innerHTML = `<h3 style="margin:4px 0 8px;color:var(--accent);font-size:13px;text-transform:uppercase;letter-spacing:.05em">Apps to Download</h3>${appsHtml}
+    <h3 style="margin:18px 0 8px;color:var(--accent);font-size:13px;text-transform:uppercase;letter-spacing:.05em">Passport Information (Tap to reveal)</h3>${passHtml}`;
+}
+
+function render() {
+  if (!cfg.api || !cfg.pin || !data) { renderLock(); return; }
+  $hdr.style.display = '';
+  $tabs.style.display = '';
+  document.getElementById('docTitle').textContent = data.title || 'Family Trip';
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.view === view));
+  updateNetUI();
+  const items = getParsedSchedule();
+  const dates = getAllTripDates(items);
+  if (view === 'day') renderDay(items, dates);
+  else if (view === 'week') renderWeek(items, dates);
+  else if (view === 'table') renderTable(items);
+  else renderInfo();
+}
+
+/* ================ EDIT MODAL ================ */
+const editDlg = document.getElementById('editDlg');
+function openEdit(rowIndex) {
+  editingRow = rowIndex;
+  const row = rowIndex !== null ? data.schedule.find(r => r.rowIndex === rowIndex) : null;
+  document.getElementById('editTitle').textContent = row ? 'Edit Itinerary Item' : 'Add Itinerary Item';
+  document.getElementById('fDate').value = row ? row.date.text : (curDate ? fmtShort(curDate) : '');
+  document.getElementById('fTime').value = row ? row.time.text : '';
+  document.getElementById('fAct').value = row ? row.activity.text : '';
+  document.getElementById('fLinks').value = row ? row.links.text : '';
+  document.getElementById('fDetails').value = row ? row.details.text : '';
+  document.getElementById('fAddr').value = row ? row.address.text : '';
+  document.getElementById('deleteEditBtn').style.display = row ? '' : 'none';
+  editDlg.showModal();
+}
+document.getElementById('cancelEditBtn').onclick = () => editDlg.close();
+document.getElementById('saveEditBtn').onclick = async () => {
+  const cells = {
+    date: document.getElementById('fDate').value,
+    time: document.getElementById('fTime').value,
+    activity: document.getElementById('fAct').value,
+    links: document.getElementById('fLinks').value,
+    details: document.getElementById('fDetails').value,
+    address: document.getElementById('fAddr').value
+  };
+  editDlg.close();
+  // Optimistic local update
+  if (editingRow !== null) {
+    const r = data.schedule.find(x => x.rowIndex === editingRow);
+    if (r) {
+      ['date','time','activity','links','details','address'].forEach(f => { r[f].text = cells[f]; });
+      localStorage.setItem(K_DATA, JSON.stringify(data));
+      render();
+    }
+    await pushEdit({ action: 'updateRow', rowIndex: editingRow, cells });
+  } else {
+    await pushEdit({ action: 'addRow', cells });
+  }
+};
+document.getElementById('deleteEditBtn').onclick = async () => {
+  if (editingRow === null || !confirm('Delete this row from the Google Doc?')) return;
+  const r = editingRow;
+  editDlg.close();
+  await pushEdit({ action: 'deleteRow', rowIndex: r });
+};
+
+/* ================ EVENTS ================ */
+document.addEventListener('click', e => {
+  const chk = e.target.closest('[data-chk]');
+  if (chk) {
+    const k = chk.dataset.chk;
+    if (checks[k]) delete checks[k]; else checks[k] = 1;
+    localStorage.setItem(K_CHK, JSON.stringify(checks));
+    render(); return;
+  }
+  const ed = e.target.closest('[data-edit]');
+  if (ed) { openEdit(Number(ed.dataset.edit)); return; }
+  const tab = e.target.closest('#tabs button');
+  if (tab) { view = tab.dataset.view; render(); window.scrollTo(0, 0); return; }
+  const tm = e.target.closest('[data-tm]');
+  if (tm) { tableMode = tm.dataset.tm; render(); return; }
+  const act = e.target.closest('[data-act]')?.dataset.act;
+  if (act) {
+    const dates = getAllTripDates(getParsedSchedule());
+    if (act === 'prev') { const i = dates.indexOf(curDate); if (i > 0) { curDate = dates[i - 1]; render(); } }
+    else if (act === 'next') { const i = dates.indexOf(curDate); if (i < dates.length - 1) { curDate = dates[i + 1]; render(); } }
+    else if (act === 'pick') { const p = document.getElementById('datePick'); p.value = curDate || ''; try { p.showPicker(); } catch { p.focus(); p.click(); } }
+    else if (act === 'wprev') { curWeek--; render(); }
+    else if (act === 'wnext') { curWeek++; render(); }
+    else if (act === 'add') { openEdit(null); }
+  }
+});
+document.getElementById('datePick').onchange = e => { if (e.target.value) { curDate = e.target.value; render(); } };
+document.getElementById('syncBtn').onclick = () => syncFromServer(false);
+
+const sDlg = document.getElementById('settingsDlg');
+document.getElementById('settingsBtn').onclick = () => {
+  document.getElementById('syncStatusText').textContent = data?.updatedAt
+    ? `Last synced: ${new Date(data.updatedAt).toLocaleString()} · Pending offline edits: ${queue.length}`
+    : 'Not synced yet';
+  sDlg.showModal();
+};
+document.getElementById('closeSettingsBtn').onclick = () => sDlg.close();
+document.getElementById('forceSyncBtn').onclick = () => { sDlg.close(); syncFromServer(false); };
+document.getElementById('shareLinkBtn').onclick = async () => {
+  const link = `${location.origin}${location.pathname}?api=${encodeURIComponent(cfg.api)}`;
+  try { await navigator.clipboard.writeText(link); toast('Family invite link copied!'); }
+  catch { prompt('Copy this link for your family:', link); }
+};
+document.getElementById('logoutBtn').onclick = () => {
+  if (!confirm('Lock app and clear cached data on this device?')) return;
+  localStorage.removeItem(K_DATA); cfg.pin = ''; localStorage.setItem(K_CFG, JSON.stringify(cfg));
+  data = null; sDlg.close(); render();
+};
+
+window.addEventListener('online', () => { updateNetUI(); syncFromServer(true); });
+window.addEventListener('offline', updateNetUI);
+
+render();
+if (cfg.api && cfg.pin && navigator.onLine) syncFromServer(true);
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
