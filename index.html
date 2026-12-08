@@ -188,7 +188,7 @@ let queue = JSON.parse(localStorage.getItem(K_Q) || '[]');
 
 // Pre-fill API URL if opened via ?api=...
 const urlApi = new URLSearchParams(location.search).get('api');
-if (urlApi && !cfg.api) { cfg.api = urlApi; localStorage.setItem(K_CFG, JSON.stringify(cfg)); }
+if (urlApi) { cfg.api = urlApi.trim(); localStorage.setItem(K_CFG, JSON.stringify(cfg)); }
 
 let view = 'day';
 let tableMode = 'cards';
