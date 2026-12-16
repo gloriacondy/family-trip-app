@@ -61,6 +61,8 @@ main.wide{max-width:none}
 
 .details{margin-top:8px;font-size:14.5px;white-space:pre-wrap;word-break:break-word;color:var(--text)}
 .addr{margin-top:8px;font-size:13.5px;color:var(--muted);display:flex;align-items:flex-start;gap:6px;word-break:break-word}
+.addr span{flex:1;min-width:0}
+.copybtn{flex:none;border:1px solid var(--line);background:var(--bg);color:var(--accent);border-radius:8px;padding:3px 9px;font-size:12px;font-weight:650;cursor:pointer;white-space:nowrap}
 .links{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
 .linkpill{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:600;padding:5px 10px;border-radius:999px;background:var(--accent-soft);color:var(--accent);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
@@ -248,7 +250,7 @@ function renderCard(it, showDateBadge = false) {
       <button class="editbtn" data-edit="${it.rowIndex}">Edit</button>
     </div>
     ${it.details.text ? `<div class="details">${esc(it.details.text)}</div>` : ''}
-    ${it.address.text ? `<div class="addr">📍 <span>${esc(it.address.text)}</span></div>` : ''}
+    ${it.address.text ? `<div class="addr">📍 <span>${esc(it.address.text)}</span><button class="copybtn" data-copy="${esc(it.address.text)}">Copy</button></div>` : ''}
     ${linksHtml}
   </div>`;
 }
@@ -375,6 +377,18 @@ document.getElementById('saveEditBtn').onclick = () => {
 };
 
 document.addEventListener('click', e => {
+  const cp = e.target.closest('[data-copy]');
+  if (cp) {
+    const raw = cp.dataset.copy || '';
+    const cleaned = raw.replace(/https?:\/\/\S+/g, '').replace(/^\s*[-•]\s*/, '').replace(/\s+/g, ' ').trim();
+    const toCopy = cleaned || raw.trim();
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(toCopy).then(() => toast('Address copied ✓')).catch(() => prompt('Copy address:', toCopy));
+    } else {
+      prompt('Copy address:', toCopy);
+    }
+    return;
+  }
   const chk = e.target.closest('[data-chk]');
   if (chk) {
     const k = chk.dataset.chk;
