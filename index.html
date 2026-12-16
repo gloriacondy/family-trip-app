@@ -39,7 +39,8 @@ header.top{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--b
 .nav{display:flex;align-items:center;gap:8px;margin-top:4px}
 .nav .arrow{flex:none;width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:22px;color:var(--accent);cursor:pointer}
 .nav .arrow:disabled{opacity:.3}
-.nav .center{flex:1;text-align:center;border:0;background:transparent;padding:2px 0;cursor:pointer}
+.nav .center{flex:1;text-align:center;border:0;background:transparent;padding:2px 0;cursor:pointer;position:relative;overflow:hidden}
+.nav .center input[type="date"]{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer;-webkit-appearance:none}
 .nav .big{font-size:19px;font-weight:700;display:block}
 .nav .small{font-size:12.5px;color:var(--muted);display:block}
 
@@ -150,13 +151,27 @@ dialog h3{margin:0 0 10px}
 </dialog>
 
 <dialog id="cmtDlg">
-  <h3 id="cmtTitle">Notes / Comments</h3>
-  <div class="field"><label>Saved Note (Wi-Fi, Door Code, Hotel Info)</label>
-    <textarea id="fCmt" style="min-height:120px" placeholder="Paste hotel comments, Wi-Fi password, check-in codes..."></textarea></div>
-  <div class="btnrow">
-    <button class="btn primary" id="saveCmtBtn" style="flex:1">Save Note</button>
-    <button class="btn" id="copyCmtBtn">Copy</button>
-    <button class="btn" id="closeCmtBtn">Close</button>
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px">
+    <h3 id="cmtTitle" style="margin:0;font-size:17px">Notes / Comments</h3>
+    <button class="editbtn" id="toggleEditCmtBtn">Edit</button>
+  </div>
+  <div id="cmtReadBox" style="display:none;white-space:pre-wrap;word-break:break-word;font-size:14.5px;line-height:1.5;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px;user-select:text;-webkit-user-select:text"></div>
+  <div id="cmtEditWrap" style="display:none" class="field">
+    <label>Edit Full Note</label>
+    <textarea id="fCmt" style="min-height:140px"></textarea>
+    <div class="btnrow" style="margin-top:8px;margin-bottom:0">
+      <button class="btn primary" id="saveCmtBtn" style="flex:1">Save Changes</button>
+      <button class="btn" id="cancelEditCmtBtn">Cancel</button>
+    </div>
+  </div>
+  <div id="cmtAppendWrap" class="field" style="margin-bottom:10px">
+    <label>Add a Note Underneath</label>
+    <textarea id="fAddCmt" style="min-height:60px" placeholder="Add Wi-Fi, door code, reminder..."></textarea>
+    <button class="btn primary full" id="appendCmtBtn" style="margin-top:6px">+ Add Note</button>
+  </div>
+  <div class="btnrow" style="margin-bottom:0">
+    <button class="btn" id="copyCmtBtn" style="flex:1">Copy All</button>
+    <button class="btn" id="closeCmtBtn" style="flex:1">Close</button>
   </div>
 </dialog>
 
@@ -297,8 +312,9 @@ function renderDay(items, dates) {
   const idx = dates.indexOf(curDate);
   $nav.innerHTML = `
     <button class="arrow" data-act="prev" ${idx <= 0 ? 'disabled' : ''}>‹</button>
-    <button class="center" data-act="pick"><span class="big">${fmtDate(curDate)}</span><span class="small">Day ${idx + 1} of ${dates.length} · tap to pick date</span></button>
+    <div class="center"><span class="big">${fmtDate(curDate)}</span><span class="small">Day ${idx + 1} of ${dates.length} · tap to pick date</span><input type="date" id="inlineDatePick" min="${dates[0]}" max="${dates[dates.length - 1]}" value="${curDate}" aria-label="Pick date"></div>
     <button class="arrow" data-act="next" ${idx >= dates.length - 1 ? 'disabled' : ''}>›</button>`;
+  document.getElementById('inlineDatePick').onchange = e => { if (e.target.value) { curDate = e.target.value; render(); } };
   const dayItems = items.filter(it => it.range && curDate >= it.range.start && curDate <= it.range.end);
   $main.className = '';
   $main.innerHTML = dayItems.length
@@ -468,27 +484,71 @@ document.getElementById('calIcsBtn').onclick = () => {
 /* ================ COMMENTS / NOTES ================ */
 const cmtDlg = document.getElementById('cmtDlg');
 let cmtKey = null;
+function linkify(txt) {
+  return esc(txt).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
+}
+function renderCmtModal(editing = false) {
+  const val = comments[cmtKey] || '';
+  const readBox = document.getElementById('cmtReadBox');
+  const editWrap = document.getElementById('cmtEditWrap');
+  const appendWrap = document.getElementById('cmtAppendWrap');
+  const toggleBtn = document.getElementById('toggleEditCmtBtn');
+  const copyBtn = document.getElementById('copyCmtBtn');
+  if (editing) {
+    readBox.style.display = 'none';
+    appendWrap.style.display = 'none';
+    editWrap.style.display = '';
+    toggleBtn.style.display = 'none';
+    document.getElementById('fCmt').value = val;
+  } else {
+    editWrap.style.display = 'none';
+    appendWrap.style.display = '';
+    document.getElementById('fAddCmt').value = '';
+    if (val) {
+      readBox.style.display = '';
+      readBox.innerHTML = linkify(val);
+      toggleBtn.style.display = '';
+      copyBtn.style.display = '';
+    } else {
+      readBox.style.display = 'none';
+      toggleBtn.style.display = 'none';
+      copyBtn.style.display = 'none';
+    }
+  }
+}
 function openCmt(rowIndex) {
   const row = data.schedule.find(x => x.rowIndex === rowIndex);
   cmtKey = 'row_' + rowIndex;
   document.getElementById('cmtTitle').textContent = (row && row.activity.text) ? `💬 ${row.activity.text.split('\n')[0]}` : '💬 Notes / Comments';
-  document.getElementById('fCmt').value = comments[cmtKey] || '';
+  renderCmtModal(false);
   cmtDlg.showModal();
 }
 document.getElementById('closeCmtBtn').onclick = () => cmtDlg.close();
+document.getElementById('toggleEditCmtBtn').onclick = () => renderCmtModal(true);
+document.getElementById('cancelEditCmtBtn').onclick = () => renderCmtModal(false);
 document.getElementById('saveCmtBtn').onclick = () => {
   const val = document.getElementById('fCmt').value.trim();
   if (val) comments[cmtKey] = val; else delete comments[cmtKey];
   localStorage.setItem(K_CMT, JSON.stringify(comments));
-  cmtDlg.close();
-  toast(val ? 'Note saved offline ✓' : 'Note cleared');
+  toast(val ? 'Note updated ✓' : 'Note cleared');
+  renderCmtModal(false);
+  render();
+};
+document.getElementById('appendCmtBtn').onclick = () => {
+  const add = document.getElementById('fAddCmt').value.trim();
+  if (!add) return;
+  const cur = comments[cmtKey] || '';
+  comments[cmtKey] = cur ? `${cur}\n\n---\n${add}` : add;
+  localStorage.setItem(K_CMT, JSON.stringify(comments));
+  toast('Note added ✓');
+  renderCmtModal(false);
   render();
 };
 document.getElementById('copyCmtBtn').onclick = () => {
-  const val = document.getElementById('fCmt').value.trim();
+  const val = comments[cmtKey] || '';
   if (!val) return;
   if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(val).then(() => toast('Note copied ✓'));
+    navigator.clipboard.writeText(val).then(() => toast('All notes copied ✓'));
   }
 };
 

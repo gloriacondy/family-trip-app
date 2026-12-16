@@ -1,4 +1,4 @@
-const CACHE = 'family-trip-v9';
+const CACHE = 'family-trip-v10';
 const ASSETS = [
   './',
   './index.html',
