@@ -155,7 +155,7 @@ dialog h3{margin:0 0 10px}
     <h3 id="cmtTitle" style="margin:0;font-size:17px">Notes / Comments</h3>
     <button class="editbtn" id="toggleEditCmtBtn">Edit</button>
   </div>
-  <div id="cmtReadBox" style="display:none;white-space:pre-wrap;word-break:break-word;font-size:14.5px;line-height:1.5;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px;user-select:text;-webkit-user-select:text"></div>
+  <div id="cmtReadBox" style="display:none;white-space:pre-wrap;word-break:break-word;font-size:14.5px;line-height:1.5;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px;max-height:48vh;overflow-y:auto;-webkit-overflow-scrolling:touch;user-select:text;-webkit-user-select:text"></div>
   <div id="cmtEditWrap" style="display:none" class="field">
     <label>Edit Full Note</label>
     <textarea id="fCmt" style="min-height:140px"></textarea>
