@@ -57,7 +57,9 @@ main.wide{max-width:none}
 .cardmeta{flex:1;min-width:0}
 .acttitle{font-weight:700;font-size:16px;word-break:break-word;white-space:pre-line}
 .timebadge{display:inline-block;font-size:12.5px;font-weight:600;color:var(--accent);background:var(--accent-soft);padding:2px 8px;border-radius:999px;margin:0 6px 4px 0}
-.editbtn{flex:none;border:1px solid var(--line);background:var(--bg);color:var(--muted);border-radius:8px;padding:4px 9px;font-size:12.5px;font-weight:600;cursor:pointer}
+.cardbtns{display:flex;gap:5px;flex:none}
+.editbtn{flex:none;border:1px solid var(--line);background:var(--bg);color:var(--muted);border-radius:8px;padding:4px 8px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+.calbtn{flex:none;border:1px solid var(--line);background:var(--accent-soft);color:var(--accent);border-radius:8px;padding:4px 8px;font-size:12px;font-weight:650;cursor:pointer;white-space:nowrap}
 
 .details{margin-top:8px;font-size:14.5px;white-space:pre-wrap;word-break:break-word;color:var(--text)}
 .addr{margin-top:8px;font-size:13.5px;color:var(--muted);display:flex;align-items:flex-start;gap:6px;word-break:break-word}
@@ -140,6 +142,14 @@ dialog h3{margin:0 0 10px}
     <button class="btn primary" id="saveEditBtn" style="flex:1">Save Locally</button>
     <button class="btn" id="cancelEditBtn">Cancel</button>
   </div>
+</dialog>
+
+<dialog id="calDlg">
+  <h3>Add to Calendar</h3>
+  <p id="calEventName" style="font-size:14px;color:var(--muted);margin:0 0 12px"></p>
+  <button class="btn primary full" id="calIcsBtn" style="margin-bottom:8px">📅 Apple / Android Calendar (.ics)</button>
+  <button class="btn full" id="calGcalBtn" style="margin-bottom:8px">🗓️ Google Calendar</button>
+  <button class="btn full" id="closeCalBtn">Cancel</button>
 </dialog>
 
 <dialog id="settingsDlg">
@@ -247,7 +257,10 @@ function renderCard(it, showDateBadge = false) {
         <div>${dateHtml}${timeHtml}</div>
         <div class="acttitle">${esc(it.activity.text || '(No title)')}</div>
       </div>
-      <button class="editbtn" data-edit="${it.rowIndex}">Edit</button>
+      <div class="cardbtns">
+        <button class="calbtn" data-cal="${it.rowIndex}">+ Cal</button>
+        <button class="editbtn" data-edit="${it.rowIndex}">Edit</button>
+      </div>
     </div>
     ${it.details.text ? `<div class="details">${esc(it.details.text)}</div>` : ''}
     ${it.address.text ? `<div class="addr">📍 <span>${esc(it.address.text)}</span><button class="copybtn" data-copy="${esc(it.address.text)}">Copy</button></div>` : ''}
@@ -376,7 +389,65 @@ document.getElementById('saveEditBtn').onclick = () => {
   render();
 };
 
+/* ================ ADD TO CALENDAR ================ */
+const calDlg = document.getElementById('calDlg');
+let calItem = null;
+function openCal(rowIndex) {
+  const items = getParsedSchedule();
+  calItem = items.find(x => x.rowIndex === rowIndex);
+  if (!calItem) return;
+  document.getElementById('calEventName').textContent =
+    (calItem.activity.text || 'Trip Event') + (calItem.range ? ` (${calItem.range.start})` : '');
+  calDlg.showModal();
+}
+function calDates(it) {
+  const s = (it.range && it.range.start) ? it.range.start : iso(new Date());
+  const e = (it.range && it.range.end) ? addDays(it.range.end, 1) : addDays(s, 1);
+  return { s: s.replace(/-/g, ''), e: e.replace(/-/g, '') };
+}
+document.getElementById('closeCalBtn').onclick = () => calDlg.close();
+document.getElementById('calGcalBtn').onclick = () => {
+  if (!calItem) return;
+  const { s, e } = calDates(calItem);
+  const title = calItem.activity.text || 'Trip Event';
+  const details = [calItem.time.text, calItem.details.text, ...(calItem.links.links || []).map(l => l.url)].filter(Boolean).join('\n');
+  const loc = (calItem.address.text || '').replace(/https?:\/\/\S+/g, '').replace(/^\s*[-•]\s*/, '').trim();
+  const u = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&dates=${s}/${e}&details=${encodeURIComponent(details)}&location=${encodeURIComponent(loc)}`;
+  calDlg.close();
+  window.open(u, '_blank', 'noopener');
+};
+document.getElementById('calIcsBtn').onclick = () => {
+  if (!calItem) return;
+  const { s, e } = calDates(calItem);
+  const escIcs = str => String(str || '').replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;');
+  const title = calItem.activity.text || 'Trip Event';
+  const details = [calItem.time.text, calItem.details.text, ...(calItem.links.links || []).map(l => l.url)].filter(Boolean).join('\n');
+  const loc = (calItem.address.text || '').replace(/https?:\/\/\S+/g, '').replace(/^\s*[-•]\s*/, '').trim();
+  const ics = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//FamilyTrip//EN',
+    'BEGIN:VEVENT',
+    `DTSTART;VALUE=DATE:${s}`,
+    `DTEND;VALUE=DATE:${e}`,
+    `SUMMARY:${escIcs(title)}`,
+    `DESCRIPTION:${escIcs(details)}`,
+    `LOCATION:${escIcs(loc)}`,
+    'END:VEVENT',
+    'END:VCALENDAR'
+  ].join('\r\n');
+  const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `${title.replace(/[^a-z0-9]+/gi, '_').slice(0, 32) || 'event'}.ics`;
+  a.click();
+  calDlg.close();
+  toast('Calendar file ready ✓');
+};
+
 document.addEventListener('click', e => {
+  const cal = e.target.closest('[data-cal]');
+  if (cal) { openCal(Number(cal.dataset.cal)); return; }
   const cp = e.target.closest('[data-copy]');
   if (cp) {
     const raw = cp.dataset.copy || '';
