@@ -115,7 +115,10 @@ dialog h3{margin:0 0 10px}
 <header class="top">
   <div class="titlerow">
     <div class="apptitle" id="docTitle">KOREA &gt; VIETNAM 2026</div>
-    <button class="iconbtn" id="settingsBtn" aria-label="Settings">⚙︎</button>
+    <div style="display:flex;align-items:center;gap:2px">
+      <button class="iconbtn" id="refreshBtn" aria-label="Refresh app" title="Check for updates">↻</button>
+      <button class="iconbtn" id="settingsBtn" aria-label="Settings">⚙︎</button>
+    </div>
   </div>
   <div class="nav" id="nav"></div>
 </header>
@@ -486,6 +489,14 @@ document.addEventListener('click', e => {
 });
 document.getElementById('datePick').onchange = e => { if (e.target.value) { curDate = e.target.value; render(); } };
 
+document.getElementById('refreshBtn').onclick = async () => {
+  toast('Checking for updates...');
+  try {
+    if ('caches' in window) { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); }
+    if ('serviceWorker' in navigator) { const regs = await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map(r => r.update())); }
+  } catch {}
+  location.reload();
+};
 const sDlg = document.getElementById('settingsDlg');
 document.getElementById('settingsBtn').onclick = () => sDlg.showModal();
 document.getElementById('closeSettingsBtn').onclick = () => sDlg.close();
